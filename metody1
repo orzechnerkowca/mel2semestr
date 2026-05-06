@@ -1,0 +1,52 @@
+#define _CRT_SECURE_NO_WARNINGS
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include "winbgi2.h"
+#include "inter.h"
+
+int main() {
+    int n;
+    printf("Podaj liczbe wezlow (n): ");
+    scanf("%d", &n);
+
+    double a = -2.0, b = 2.0, h;
+    double* x, * y;
+
+    x = (double*)malloc(n * sizeof(double));
+    y = (double*)malloc(n * sizeof(double));
+
+    h = (b - a) / (n - 1);
+
+    for (int i = 0; i < n; i++) {
+        x[i] = a + i * h;
+        y[i] = exp(-1 * pow(x[i], 2)); //e^(-x^2)
+    }
+
+    FILE* f_wyniki = fopen("wyniki.txt", "w");
+
+    graphics(800, 600);
+    scale(a - 0.5, -0.2, b + 0.5, 1.2);
+
+    int kroki = 4 * n - 4;
+    for (int i = 0; i <= kroki; i++) {
+        double ti = a + i * (h / 4.0);
+        double fi = lagrange(x, y, n, ti);
+        double f_dokladna = exp(-1 * pow(ti, 2));
+
+        printf("t[%d]=%lf, f(t)=%lf\n", i, ti, fi);
+        circle(ti, fi, 3);
+
+        fprintf(f_wyniki, "%lf %lf %lf\n", ti, fi, f_dokladna);
+    }
+
+    for (int i = 0; i < n; i++) {
+        circle(x[i], y[i], 6);
+    }
+
+    fclose(f_wyniki);
+    wait();
+    free(x);
+    free(y);
+    return 0;
+}
