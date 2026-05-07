@@ -1,0 +1,65 @@
+#include <math.h>
+
+// Deklaracje zmiennych globalnych
+extern double E;
+extern double eta;
+extern double A;
+extern double omega;
+extern double Td;
+extern int n;
+extern const double tl[];
+extern const double L[];
+
+// Deklaracje Twoich funkcji pomocniczych
+double lagrange(double *x, double *y, int n, double xx);
+double bisec(double xa, double xb, double (*pf)(double), double eps, int *i_iter);
+
+// 1. Funkcja obliczająca moc chwilową P(t) dla konkretnego phi
+// Musimy ją zdefiniować tak, aby móc ją całkować
+double moc_chwilowa(double t, double phi) {
+    // Interpolujemy wartość nasłonecznienia L dla czasu t
+    double L_t = lagrange((double*)tl, (double*)L, n, t);
+    
+    double sin_term = sin(omega * t + phi);
+    if (sin_term < 0) sin_term = 0; // max(0, sin)
+    
+    return eta * A * sin_term * L_t;
+}
+
+// 2. Funkcja pomocnicza do obliczania energii (całki)
+// Ponieważ funkcja trapez() wymaga wskaźnika na funkcję f(double),
+// a nasza moc zależy od phi, użyjemy zmiennej statycznej/globalnej 
+// do przekazania phi podczas szukania miejsca zerowego.
+static double aktualne_phi;
+
+double funkcja_podcalkowa(double t) {
+    return moc_chwilowa(t, aktualne_phi);
+}
+
+// 3. Funkcja, której miejsce zerowe znajdzie bisekcja: f(phi) = Energia(phi) - E
+double roznica_energii(double phi) {
+    aktualne_phi = phi;
+    
+    // Obliczamy całkę metodą trapezów (np. 1000 kroków dla dokładności)
+    // trapez(a, b, funkcja, liczba_krokow)
+    double calka = 0.0;
+    int kroki = 500; 
+    double h = Td / kroki;
+    
+    // Prosta implementacja trapezu bezpośrednio tutaj, 
+    // aby uniknąć problemów z przekazywaniem parametrów:
+    double suma = 0.5 * (funkcja_podcalkowa(0) + funkcja_podcalkowa(Td));
+    for (int i = 1; i < kroki; i++) {
+        suma += funkcja_podcalkowa(i * h);
+    }
+    double wyliczone_E = suma * h;
+
+    return wyliczone_E - E;
+}
+
+// GŁÓWNA FUNKCJA
+double obliczKat() {
+    int iteracje;
+    // Szukamy phi w przedziale [-PI/2, PI/2] z dokładnością 1e-9
+    return bisec(-M_PI / 2.0, M_PI / 2.0, roznica_energii, 1e-9, &iteracje);
+}
