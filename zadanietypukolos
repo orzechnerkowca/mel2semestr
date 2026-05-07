@@ -1,0 +1,38 @@
+#include <stdio.h>
+#include <math.h>
+
+// Deklaracje Twoich funkcji bibliotecznych
+double bisec(double xa, double xb, double (*pf)(double), double eps, int *i_iter);
+double trapez(double a, double b, double (*pf)(double), int n);
+
+// Zmienna globalna dla parametru 'a'
+// Pozwala to funkcji f_podstawowa pasować do formatu Twojej biblioteki
+double parametr_a = 1.0;
+
+// Funkcja f(x) = -x * sinh(x) + a
+double f_podstawowa(double x) {
+    return -x * sinh(x) + parametr_a;
+}
+
+int main() {
+    int iter;
+    double eps = 1e-6; // Dokładność
+    int przedzialy_calki = 1000;
+
+    // 1. Znajdź 2 miejsca zerowe dla a = 1
+    // Funkcja jest parzysta, więc szukamy jednego dodatniego i go odbijamy.
+    // Wiemy z podpowiedzi, że pierwiastek jest w okolicy [0.5, 2.5]
+    double x02 = bisec(0.0, 5.0, f_podstawowa, eps, &iter);
+    double x01 = -x02;
+
+    // 2. Oblicz całkę w granicach od x01 do x02
+    double wynik_calki = trapez(x01, x02, f_podstawowa, przedzialy_calki);
+
+    // 3. Wyświetl wyniki z dokładnością do 3 miejsc po przecinku
+    printf("Wersja podstawowa dla a = %.1f:\n", parametr_a);
+    printf("Pierwsze miejsce zerowe (x01): %8.3f\n", x01);
+    printf("Drugie miejsce zerowe   (x02): %8.3f\n", x02);
+    printf("Wartosc calki w [x01; x02]:    %8.3f\n", wynik_calki);
+
+    return 0;
+}
