@@ -1,0 +1,52 @@
+#include <stdio.h>
+#include <math.h>
+
+// 1. Skrócona funkcja celu
+double f(double x, double a) { 
+    return a - x * sinh(x); 
+}
+
+// 2. Bisekcja - uproszczona pętla i brak zbędnych zmiennych
+double bisec_a(double xa, double xb, double (*pf)(double, double), double a) {
+    for (int i = 0; i < 60; i++) { // 60 iteracji daje pełną precyzję double
+        double xc = (xa + xb) / 2;
+        if (pf(xa, a) * pf(xc, a) < 0) xb = xc; 
+        else xa = xc;
+    }
+    return (xa + xb) / 2;
+}
+
+// 3. Trapez - zwięzła suma
+double trapez_a(double x1, double x2, double (*pf)(double, double), double a) {
+    int n = 500;
+    double h = (x2 - x1) / n, suma = (pf(x1, a) + pf(x2, a)) / 2;
+    for (int i = 1; i < n; i++) suma += pf(x1 + i * h, a);
+    return suma * h;
+}
+
+// Deklaracja Twojej funkcji Lagrange'a
+extern double lagrange(double *x, double *y, int n, double xx);
+
+int main() {
+    double t_a[10], t_c[10];
+
+    // Pętla główna: obliczenia i zapis do tablic
+    for (int i = 0; i < 10; i++) {
+        double a = i + 1.0;
+        double x02 = bisec_a(0, 5, f, a);
+        
+        t_a[i] = a;
+        t_c[i] = trapez_a(-x02, x02, f, a); // x01 = -x02
+        
+        printf("a=%.0f: x0=%.3f, C=%.3f\n", a, x02, t_c[i]);
+    }
+
+    // Interpolacja: gęste próbkowanie co 0.1
+    printf("\nInterpolacja (wybrane):\n");
+    for (double ai = 1.0; ai <= 10.0; ai += 0.1) {
+        if (fmod(ai, 1.0) < 0.01) // Wypisuj tylko pełne liczby dla przejrzystości
+            printf("a=%.1f -> C_int=%.4f\n", ai, lagrange(t_a, t_c, 10, ai));
+    }
+
+    return 0;
+}
