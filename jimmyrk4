@@ -1,0 +1,73 @@
+#include <stdio.h>
+#include <math.h>
+
+// Definicja stałych dla problemu
+#define LAMBDA -1.0
+#define T0 0.0
+#define Y0 1.0
+#define TK 2.0
+
+// Funkcja obliczająca prawą stronę równania: dy/dt = f(t, y)
+double fun(double t, double y) {
+    return LAMBDA * y;
+}
+
+// Funkcja obliczająca rozwiązanie dokładne (analityczne)
+double exact_sol(double t) {
+    return Y0 * exp(LAMBDA * (t - T0));
+}
+
+// Implementacja metody Rungego-Kutty IV rzędu (zgodnie z rk4.cpp)
+double rk4(double x0, double y0, double h, double (*f)(double, double)) {
+    double k1, k2, k3, k4;
+    k1 = h * f(x0, y0);
+    k2 = h * f(x0 + h / 2.0, y0 + k1 / 2.0);
+    k3 = h * f(x0 + h / 2.0, y0 + k2 / 2.0);
+    k4 = h * f(x0 + h, y0 + k3);
+    return y0 + (k1 + 2.0 * k2 + 2.0 * k3 + k4) / 6.0;
+}
+
+// Implementacja metody Eulera
+double euler(double x0, double y0, double h, double (*f)(double, double)) {
+    return y0 + h * f(x0, y0);
+}
+
+int main() {
+    FILE *fp = fopen("bledy.txt", "w");
+    if (fp == NULL) return 1;
+
+    printf("%-5s | %-10s | %-15s | %-15s\n", "N", "h", "Blad Eulera", "Blad RK4");
+    fprintf(fp, "N, h, blad_euler, blad_rk4\n");
+
+    // Pętla po liczbie kroków N = 2^0, 2^1, ..., 2^6
+    for (int p = 0; p <= 6; p++) {
+        int N = pow(2, p);
+        double h = (TK - T0) / N;
+        
+        double t_euler = T0;
+        double y_euler = Y0;
+        
+        double t_rk4 = T0;
+        double y_rk4 = Y0;
+
+        // Calkowanie obiema metodami
+        for (int i = 0; i < N; i++) {
+            y_euler = euler(t_euler, y_euler, h, fun);
+            t_euler += h;
+
+            y_rk4 = rk4(t_rk4, y_rk4, h, fun);
+            t_rk4 += h;
+        }
+
+        // Obliczanie błędu względnego dla ostatniego kroku
+        double y_exact = exact_sol(TK);
+        double err_euler = fabs(y_euler - y_exact) / fabs(y_exact);
+        double err_rk4 = fabs(y_rk4 - y_exact) / fabs(y_exact);
+
+        printf("%-5d | %-10.4f | %-15.8e | %-15.8e\n", N, h, err_euler, err_rk4);
+        fprintf(fp, "%d, %f, %.8e, %.8e\n", N, h, err_euler, err_rk4);
+    }
+
+    fclose(fp);
+    return 0;
+}
